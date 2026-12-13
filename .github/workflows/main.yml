@@ -129,8 +129,22 @@ jobs:
           fi
 
       - name: Download and validate IPA
+        env:
+          IPA_URL: ${{ inputs.ipa_url }}
         run: |
-          wget "${{ inputs.ipa_url }}" --no-verbose --tries=3 --retry-connrefused -O youtube.ipa
+          if [[ "$IPA_URL" == *dropbox.com/* ]]; then
+            if [[ "$IPA_URL" == *"dl=0"* ]]; then
+              IPA_URL="${IPA_URL//dl=0/dl=1}"
+            elif [[ "$IPA_URL" != *"dl=1"* ]]; then
+              if [[ "$IPA_URL" == *\?* ]]; then
+                IPA_URL="${IPA_URL}&dl=1"
+              else
+                IPA_URL="${IPA_URL}?dl=1"
+              fi
+            fi
+          fi
+
+          wget "$IPA_URL" --no-verbose --tries=3 --retry-connrefused -O youtube.ipa
           file_type=$(file --mime-type -b youtube.ipa)
           if [[ "$file_type" != "application/x-ios-app" && "$file_type" != "application/zip" ]]; then
             echo "::error::Validation failed: The downloaded file is not a valid IPA. Detected type: $file_type."
