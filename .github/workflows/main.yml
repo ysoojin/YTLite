@@ -3,12 +3,6 @@ name: Create YouTube Plus app
 on:
   workflow_dispatch:
     inputs:
-      enable_youpip:
-        description: "Integrate YouPiP"
-        type: boolean
-        required: true
-        default: false
-
       enable_ytuhd:
         description: "Integrate YTUHD"
         type: boolean
@@ -96,7 +90,7 @@ jobs:
       - name: Hide sensitive inputs
         uses: levibostian/action-hide-sensitive-inputs@39cfbde19b3251728d2357dd0648172d1202c1ee # v1
         with:
-          exclude_inputs: bundle_id,display_name,enable_demc,enable_ryd,enable_ytabc,enable_youpip,enable_yq,enable_ytuhd,enable_localization,info_note,tweak_version
+          exclude_inputs: bundle_id,display_name,enable_demc,enable_ryd,enable_ytabc,enable_yq,enable_ytuhd,enable_localization,info_note,tweak_version
 
       - uses: actions/checkout@v6
         with:
@@ -131,7 +125,6 @@ jobs:
       - name: Build tweaks
         uses: ./.github/actions/build-tweaks
         with:
-          enable_youpip: ${{ inputs.enable_youpip }}
           enable_ytuhd: ${{ inputs.enable_ytuhd }}
           enable_yq: ${{ inputs.enable_yq }}
           enable_ryd: ${{ inputs.enable_ryd }}
