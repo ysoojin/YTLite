@@ -188,7 +188,21 @@ runs:
       if: ${{ inputs.enable_youpip == 'true' }}
       shell: bash
       run: |
-        cd YouPiP && make clean package DEBUG=0 FINALPACKAGE=1
+        cd YouPiP
+        # Clang 11 on Linux lacks the Darwin availability runtime helper.
+        # Preserve the iOS 13 runtime check using Foundation instead.
+        python3 - <<'PY'
+        from pathlib import Path
+        p = Path("Captions.x")
+        source = p.read_text()
+        old = "@available(iOS 13.0, *)"
+        new = "[[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){13, 0, 0}]"
+        if old in source:
+            source = source.replace(old, new)
+            p.write_text(source)
+            print("Applied YouPiP availability compatibility fix")
+        PY
+        make clean package DEBUG=0 FINALPACKAGE=1
         mv packages/*.deb ../youpip.deb
 
     - name: Build YTUHD
