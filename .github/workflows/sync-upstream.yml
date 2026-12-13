@@ -1,0 +1,34 @@
+name: Sync upstream
+on:
+  schedule:
+    - cron: '23 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.repository == 'ysoojin/YTLite' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: main
+      - name: Merge upstream without overwriting local changes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch https://github.com/dayanch96/YTLite.git main
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo 'Already up to date'
+            exit 0
+          fi
+          if ! git merge --no-edit FETCH_HEAD; then
+            git merge --abort || true
+            echo '::error::Upstream merge conflict; manual resolution required.'
+            exit 1
+          fi
+          git push origin HEAD:refs/heads/main
