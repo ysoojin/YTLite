@@ -52,8 +52,8 @@ on:
         type: string
 
       tweak_version:
-        description: "The version of the tweak to use. Enter the version manually from dayanch96/YTLite/releases or leave default"
-        default: "6.0.1"
+        description: "Use latest for the newest stable release, or enter a specific version"
+        default: "latest"
         required: true
         type: string
 
@@ -102,6 +102,32 @@ jobs:
         with:
           sparse-checkout: .github
 
+      - name: Resolve YouTube Plus version
+        id: resolve_version
+        env:
+          REQUESTED_VERSION: ${{ inputs.tweak_version }}
+          BETA_URL: ${{ inputs.tweak_url }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$REQUESTED_VERSION"
+          if [[ -n "$BETA_URL" ]]; then
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$version" || "$version" == "latest" ]]; then
+            tag=$(gh api repos/dayanch96/YTLite/releases/latest --jq '.tag_name')
+            version="${tag#v}"
+          else
+            version="${version#v}"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Invalid stable release version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Using YouTube Plus $version"
+
       - name: Build tweaks
         uses: ./.github/actions/build-tweaks
         with:
@@ -112,7 +138,7 @@ jobs:
           enable_ytabc: ${{ inputs.enable_ytabc }}
           enable_demc: ${{ inputs.enable_demc }}
           enable_localization: ${{ inputs.enable_localization }}
-          tweak_version: ${{ inputs.tweak_version }}
+          tweak_version: ${{ steps.resolve_version.outputs.version }}
           tweak_url: ${{ inputs.tweak_url }}
 
       - name: Set release names
@@ -123,9 +149,9 @@ jobs:
             echo "tag=ytp-beta-${{ github.run_number }}" >> $GITHUB_OUTPUT
             echo "title=YouTubePlus Beta (${{ github.run_number }})" >> $GITHUB_OUTPUT
           else
-            echo "file=YouTubePlus_${{ inputs.tweak_version }}.ipa" >> $GITHUB_OUTPUT
+            echo "file=YouTubePlus_${{ steps.resolve_version.outputs.version }}.ipa" >> $GITHUB_OUTPUT
             echo "tag=ytp-${{ github.run_number }}" >> $GITHUB_OUTPUT
-            echo "title=YouTubePlus v${{ inputs.tweak_version }} (${{ github.run_number }})" >> $GITHUB_OUTPUT
+            echo "title=YouTubePlus v${{ steps.resolve_version.outputs.version }} (${{ github.run_number }})" >> $GITHUB_OUTPUT
           fi
 
       - name: Download and validate IPA
